@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Uptime Monitor</title>
+  <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet"/>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen font-mono">
+
+  <div class="max-w-5xl mx-auto px-6 py-10">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="text-2xl font-bold text-white tracking-tight">⬆ Uptime Monitor</h1>
+        <p class="text-gray-500 text-sm mt-1">Refreshes every 30 seconds</p>
+      </div>
+
+      <!-- Queue status badges -->
+      <div hx-get="/status"
+           hx-trigger="load, every 30s"
+           hx-swap="innerHTML"
+           class="flex gap-3 text-xs">
+        <span class="bg-gray-800 text-gray-400 px-3 py-1 rounded-full">Loading...</span>
+      </div>
+    </div>
+
+    <!-- Add URL form -->
+    <div class="mb-6 flex gap-2">
+      <input id="new-url"
+             type="text"
+             placeholder="https://example.com"
+             class="flex-1 bg-gray-800 border border-gray-700 text-white text-sm
+                    rounded px-3 py-2 focus:outline-none focus:border-blue-500"/>
+      <button onclick="addUrl()"
+              class="bg-blue-600 hover:bg-blue-500 text-white text-sm px-4 py-2 rounded">
+        + Add URL
+      </button>
+    </div>
+
+    <!-- URL table (auto-refreshes) -->
+    <div hx-get="/table-partial"
+         hx-trigger="load, every 30s"
+         hx-swap="innerHTML">
+      <div class="text-gray-500 text-sm py-8 text-center">Loading...</div>
+    </div>
+
+  </div>
+
+  <script>
+    async function addUrl() {
+      const input = document.getElementById('new-url');
+      const url = input.value.trim();
+      if (!url) return;
+      const resp = await fetch('/urls', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+      if (resp.ok) {
+        input.value = '';
+        htmx.trigger('[hx-get="/table-partial"]', 'load');
+      } else {
+        alert('Invalid URL');
+      }
+    }
+  </script>
+
+</body>
+</html>
